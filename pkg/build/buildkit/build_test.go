@@ -16,8 +16,9 @@ import (
 	"strings"
 	"testing"
 
-	dockertypes "github.com/docker/docker/api/types"
+	dockertypesbuild "github.com/docker/docker/api/types/build"
 	dockertypescontainer "github.com/docker/docker/api/types/container"
+	dockertypesimage "github.com/docker/docker/api/types/image"
 	dockerstrslice "github.com/docker/docker/api/types/strslice"
 	dockerclient "github.com/docker/docker/client"
 	dockerstdcopy "github.com/docker/docker/pkg/stdcopy"
@@ -110,7 +111,7 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 	dc := newDockerClient(t)
 	defer dc.Close()
 
-	r, err := dc.ImagePull(context.TODO(), destImage, dockertypes.ImagePullOptions{})
+	r, err := dc.ImagePull(context.TODO(), destImage, dockertypesimage.PullOptions{})
 	require.NoError(t, err)
 	defer r.Close()
 
@@ -120,7 +121,7 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 
 	defer func() {
 		fmt.Printf("Removing container image %s\n", destImage)
-		_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypes.ImageRemoveOptions{Force: true})
+		_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypesimage.RemoveOptions{Force: true})
 		require.NoError(t, nerr)
 	}()
 
@@ -136,15 +137,15 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 
 	defer func() {
 		fmt.Printf("Removing container (ID=%s)\n", containerID)
-		require.NoError(t, dc.ContainerRemove(context.TODO(), containerID, dockertypes.ContainerRemoveOptions{Force: true, RemoveVolumes: true}))
+		require.NoError(t, dc.ContainerRemove(context.TODO(), containerID, dockertypescontainer.RemoveOptions{Force: true, RemoveVolumes: true}))
 	}()
 
-	err = dc.ContainerStart(context.TODO(), containerID, dockertypes.ContainerStartOptions{})
+	err = dc.ContainerStart(context.TODO(), containerID, dockertypescontainer.StartOptions{})
 	require.NoError(t, err)
 	fmt.Printf("Starting container (ID=%s)\n", containerID)
 
 	t.Run("ensure app archive is on expected location", func(t *testing.T) {
-		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 			Tty:          true,
 			AttachStderr: true,
 			AttachStdout: true,
@@ -155,7 +156,7 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 
 		execID := execCreateResp.ID
 
-		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 		require.NoError(t, err)
 		require.NotNil(t, hijackedResp.Reader)
 		defer hijackedResp.Close()
@@ -176,7 +177,7 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 	})
 
 	t.Run("ensure build hooks were executed", func(t *testing.T) {
-		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 			Tty:          true,
 			AttachStderr: true,
 			AttachStdout: true,
@@ -187,7 +188,7 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 
 		execID := execCreateResp.ID
 
-		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 		require.NoError(t, err)
 		require.NotNil(t, hijackedResp.Reader)
 		defer hijackedResp.Close()
@@ -208,7 +209,7 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 	})
 
 	t.Run("check if system packages were installed", func(t *testing.T) {
-		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 			Tty:          true,
 			AttachStderr: true,
 			AttachStdout: true,
@@ -219,7 +220,7 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 
 		execID := execCreateResp.ID
 
-		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 		require.NoError(t, err)
 		require.NotNil(t, hijackedResp.Reader)
 		defer hijackedResp.Close()
@@ -240,7 +241,7 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 	})
 
 	t.Run("ensure the specific python version was installed", func(t *testing.T) {
-		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 			Tty:          true,
 			AttachStderr: true,
 			AttachStdout: true,
@@ -251,7 +252,7 @@ func TestBuildKit_Build_FromSourceFilesUserDefinedProcfile(t *testing.T) {
 
 		execID := execCreateResp.ID
 
-		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 		require.NoError(t, err)
 		require.NotNil(t, hijackedResp.Reader)
 		defer hijackedResp.Close()
@@ -324,7 +325,7 @@ processes:
 	dc := newDockerClient(t)
 	defer dc.Close()
 
-	r, err := dc.ImagePull(context.TODO(), destImage, dockertypes.ImagePullOptions{})
+	r, err := dc.ImagePull(context.TODO(), destImage, dockertypesimage.PullOptions{})
 	require.NoError(t, err)
 	defer r.Close()
 
@@ -334,7 +335,7 @@ processes:
 
 	defer func() {
 		fmt.Printf("Removing container image %s\n", destImage)
-		_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypes.ImageRemoveOptions{Force: true})
+		_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypesimage.RemoveOptions{Force: true})
 		require.NoError(t, nerr)
 	}()
 
@@ -350,15 +351,15 @@ processes:
 
 	defer func() {
 		fmt.Printf("Removing container (ID=%s)\n", containerID)
-		require.NoError(t, dc.ContainerRemove(context.TODO(), containerID, dockertypes.ContainerRemoveOptions{Force: true, RemoveVolumes: true}))
+		require.NoError(t, dc.ContainerRemove(context.TODO(), containerID, dockertypescontainer.RemoveOptions{Force: true, RemoveVolumes: true}))
 	}()
 
-	err = dc.ContainerStart(context.TODO(), containerID, dockertypes.ContainerStartOptions{})
+	err = dc.ContainerStart(context.TODO(), containerID, dockertypescontainer.StartOptions{})
 	require.NoError(t, err)
 	fmt.Printf("Starting container (ID=%s)\n", containerID)
 
 	t.Run("ensure app archive is on expected location", func(t *testing.T) {
-		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 			Tty:          true,
 			AttachStderr: true,
 			AttachStdout: true,
@@ -369,7 +370,7 @@ processes:
 
 		execID := execCreateResp.ID
 
-		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 		require.NoError(t, err)
 		require.NotNil(t, hijackedResp.Reader)
 		defer hijackedResp.Close()
@@ -390,7 +391,7 @@ processes:
 	})
 
 	t.Run("ensure build hooks were executed", func(t *testing.T) {
-		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 			Tty:          true,
 			AttachStderr: true,
 			AttachStdout: true,
@@ -401,7 +402,7 @@ processes:
 
 		execID := execCreateResp.ID
 
-		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 		require.NoError(t, err)
 		require.NotNil(t, hijackedResp.Reader)
 		defer hijackedResp.Close()
@@ -422,7 +423,7 @@ processes:
 	})
 
 	t.Run("check if system packages were installed", func(t *testing.T) {
-		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 			Tty:          true,
 			AttachStderr: true,
 			AttachStdout: true,
@@ -433,7 +434,7 @@ processes:
 
 		execID := execCreateResp.ID
 
-		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 		require.NoError(t, err)
 		require.NotNil(t, hijackedResp.Reader)
 		defer hijackedResp.Close()
@@ -454,7 +455,7 @@ processes:
 	})
 
 	t.Run("ensure the specific python version was installed", func(t *testing.T) {
-		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+		execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 			Tty:          true,
 			AttachStderr: true,
 			AttachStdout: true,
@@ -465,7 +466,7 @@ processes:
 
 		execID := execCreateResp.ID
 
-		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+		hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 		require.NoError(t, err)
 		require.NotNil(t, hijackedResp.Reader)
 		defer hijackedResp.Close()
@@ -528,7 +529,7 @@ func TestBuildKit_Build_FromContainerImages(t *testing.T) {
 		data := compressGZIP(t, "./testdata/container_image/")
 		r := bytes.NewReader(data)
 
-		buildResp, err := dc.ImageBuild(context.TODO(), r, dockertypes.ImageBuildOptions{
+		buildResp, err := dc.ImageBuild(context.TODO(), r, dockertypesbuild.ImageBuildOptions{
 			Tags:        []string{srcImage},
 			Remove:      true,
 			ForceRemove: true,
@@ -541,7 +542,7 @@ func TestBuildKit_Build_FromContainerImages(t *testing.T) {
 		_, err = io.Copy(os.Stdout, buildResp.Body)
 		require.NoError(t, err)
 
-		pushReader, err := dc.ImagePush(context.TODO(), srcImage, dockertypes.ImagePushOptions{RegistryAuth: "fake auth token"})
+		pushReader, err := dc.ImagePush(context.TODO(), srcImage, dockertypesimage.PushOptions{RegistryAuth: "fake auth token"})
 		require.NoError(t, err)
 		defer pushReader.Close()
 
@@ -775,7 +776,7 @@ ENV MY_ANOTHER_VAR="another var"
 		dc := newDockerClient(t)
 		defer dc.Close()
 
-		r, err := dc.ImagePull(context.TODO(), destImage, dockertypes.ImagePullOptions{})
+		r, err := dc.ImagePull(context.TODO(), destImage, dockertypesimage.PullOptions{})
 		require.NoError(t, err)
 		defer r.Close()
 
@@ -785,7 +786,7 @@ ENV MY_ANOTHER_VAR="another var"
 
 		defer func() {
 			fmt.Printf("Removing container image %s\n", destImage)
-			_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypes.ImageRemoveOptions{Force: true})
+			_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypesimage.RemoveOptions{Force: true})
 			require.NoError(t, nerr)
 		}()
 
@@ -817,14 +818,14 @@ ENV MY_ANOTHER_VAR="another var"
 
 			defer func() {
 				fmt.Printf("Removing container (ID=%s)\n", containerID)
-				require.NoError(t, dc.ContainerRemove(context.TODO(), containerID, dockertypes.ContainerRemoveOptions{Force: true, RemoveVolumes: true}))
+				require.NoError(t, dc.ContainerRemove(context.TODO(), containerID, dockertypescontainer.RemoveOptions{Force: true, RemoveVolumes: true}))
 			}()
 
-			err = dc.ContainerStart(context.TODO(), containerID, dockertypes.ContainerStartOptions{})
+			err = dc.ContainerStart(context.TODO(), containerID, dockertypescontainer.StartOptions{})
 			require.NoError(t, err)
 			fmt.Printf("Starting container (ID=%s)\n", containerID)
 
-			execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+			execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 				Tty:          true,
 				AttachStderr: true,
 				AttachStdout: true,
@@ -835,7 +836,7 @@ ENV MY_ANOTHER_VAR="another var"
 
 			execID := execCreateResp.ID
 
-			hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+			hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 			require.NoError(t, err)
 			require.NotNil(t, hijackedResp.Reader)
 			defer hijackedResp.Close()
@@ -1069,7 +1070,7 @@ ENV MY_ANOTHER_VAR="another var"
 		dc := newDockerClient(t)
 		defer dc.Close()
 
-		r, err := dc.ImagePull(context.TODO(), destImage, dockertypes.ImagePullOptions{})
+		r, err := dc.ImagePull(context.TODO(), destImage, dockertypesimage.PullOptions{})
 		require.NoError(t, err)
 		defer r.Close()
 
@@ -1079,7 +1080,7 @@ ENV MY_ANOTHER_VAR="another var"
 
 		defer func() {
 			fmt.Printf("Removing container image %s\n", destImage)
-			_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypes.ImageRemoveOptions{Force: true})
+			_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypesimage.RemoveOptions{Force: true})
 			require.NoError(t, nerr)
 		}()
 
@@ -1110,14 +1111,14 @@ ENV MY_ANOTHER_VAR="another var"
 
 			defer func() {
 				fmt.Printf("Removing container (ID=%s)\n", containerID)
-				require.NoError(t, dc.ContainerRemove(context.TODO(), containerID, dockertypes.ContainerRemoveOptions{Force: true, RemoveVolumes: true}))
+				require.NoError(t, dc.ContainerRemove(context.TODO(), containerID, dockertypescontainer.RemoveOptions{Force: true, RemoveVolumes: true}))
 			}()
 
-			err = dc.ContainerStart(context.TODO(), containerID, dockertypes.ContainerStartOptions{})
+			err = dc.ContainerStart(context.TODO(), containerID, dockertypescontainer.StartOptions{})
 			require.NoError(t, err)
 			fmt.Printf("Starting container (ID=%s)\n", containerID)
 
-			execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypes.ExecConfig{
+			execCreateResp, err := dc.ContainerExecCreate(context.TODO(), containerID, dockertypescontainer.ExecOptions{
 				Tty:          true,
 				AttachStderr: true,
 				AttachStdout: true,
@@ -1128,7 +1129,7 @@ ENV MY_ANOTHER_VAR="another var"
 
 			execID := execCreateResp.ID
 
-			hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypes.ExecStartCheck{})
+			hijackedResp, err := dc.ContainerExecAttach(context.TODO(), execID, dockertypescontainer.ExecAttachOptions{})
 			require.NoError(t, err)
 			require.NotNil(t, hijackedResp.Reader)
 			defer hijackedResp.Close()
@@ -1183,7 +1184,7 @@ ENV MY_ANOTHER_VAR="another var"
 			dc := newDockerClient(t)
 			defer dc.Close()
 
-			r, err := dc.ImagePull(context.TODO(), destImage, dockertypes.ImagePullOptions{})
+			r, err := dc.ImagePull(context.TODO(), destImage, dockertypesimage.PullOptions{})
 			require.NoError(t, err)
 			defer r.Close()
 
@@ -1193,7 +1194,7 @@ ENV MY_ANOTHER_VAR="another var"
 
 			defer func() {
 				fmt.Printf("Removing container image %s\n", destImage)
-				_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypes.ImageRemoveOptions{Force: true})
+				_, nerr := dc.ImageRemove(context.TODO(), destImage, dockertypesimage.RemoveOptions{Force: true})
 				require.NoError(t, nerr)
 			}()
 		})
@@ -1284,7 +1285,7 @@ func baseRegistry(t *testing.T, repository, tag string) string {
 
 func newBuildKitClient(t *testing.T) *client.Client {
 	t.Helper()
-	c, err := client.New(context.Background(), buildkitHost, client.WithFailFast())
+	c, err := client.New(context.Background(), buildkitHost)
 	require.NoError(t, err)
 	return c
 }

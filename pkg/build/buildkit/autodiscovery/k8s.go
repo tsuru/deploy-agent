@@ -111,7 +111,7 @@ func (d *K8sDiscoverer) discoverBuildKitClientFromApp(ctx context.Context, opts 
 
 	addr := fmt.Sprintf("tcp://%s:%d", pod.Status.PodIP, opts.Port)
 
-	c, err := client.New(ctx, addr, client.WithFailFast())
+	c, err := client.New(ctx, addr)
 	if err != nil {
 		return nil, cleanUps(cfns...), err
 	}

@@ -188,7 +188,7 @@ func newBuildKit() (*buildkit.BuildKit, error) {
 	var c *client.Client
 
 	if cfg.BuildkitAddress != "" {
-		bc, err := client.New(context.Background(), cfg.BuildkitAddress, client.WithFailFast())
+		bc, err := client.New(context.Background(), cfg.BuildkitAddress)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create buildkit client: %w", err)
 		}
