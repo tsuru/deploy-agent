@@ -791,7 +791,7 @@ ENV MY_ANOTHER_VAR="another var"
 		}()
 
 		t.Run("should not store the env vars in the container image manifest", func(t *testing.T) {
-			is, _, err := dc.ImageInspectWithRaw(context.TODO(), destImage)
+			is, err := dc.ImageInspect(context.TODO(), destImage)
 			require.NoError(t, err)
 			require.NotNil(t, is.Config)
 			assert.NotEmpty(t, is.Config.Env)
@@ -1085,7 +1085,7 @@ ENV MY_ANOTHER_VAR="another var"
 		}()
 
 		t.Run("should not store the env vars in the container image manifest", func(t *testing.T) {
-			is, _, err := dc.ImageInspectWithRaw(context.TODO(), destImage)
+			is, err := dc.ImageInspect(context.TODO(), destImage)
 			require.NoError(t, err)
 			require.NotNil(t, is.Config)
 			assert.NotEmpty(t, is.Config.Env)
