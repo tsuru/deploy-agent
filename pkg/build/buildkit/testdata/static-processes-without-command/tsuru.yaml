@@ -1,0 +1,4 @@
+processes:
+  - name: web
+    healthcheck:
+      path: /
