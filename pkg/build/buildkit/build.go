@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -194,7 +195,8 @@ func (b *BuildKit) buildFromAppSourceFiles(ctx context.Context, c *client.Client
 
 	// NOTE(nettoclaudio): Some platforms don't require an user-defined Procfile (e.g. go, java, static, etc).
 	// So we need to retrieve the default Procfile from the platform image.
-	if appFiles.Procfile == "" && len(tsuruYAML.Processes) == 0 {
+	// Processes without command (e.g. only a healthcheck) don't replace it.
+	if appFiles.Procfile == "" && !hasProcessCommand(tsuruYAML.Processes) {
 		fmt.Fprintln(w, "User-defined Procfile/Tsuru YAML Processes not found, trying to extract it from platform's container image")
 
 		tc, err := b.extractTsuruConfigsFromContainerImage(ctx, c, r.DestinationImages[0], build.DefaultTsuruPlatformWorkingDir)
@@ -206,6 +208,10 @@ func (b *BuildKit) buildFromAppSourceFiles(ctx context.Context, c *client.Client
 	}
 
 	return appFiles, nil
+}
+
+func hasProcessCommand(processes []build.TsuruYamlProcess) bool {
+	return slices.ContainsFunc(processes, func(p build.TsuruYamlProcess) bool { return p.Command != "" })
 }
 
 func parseTsuruYaml(tsuruYAMLContent string) (build.TsuruYamlData, error) {
