@@ -32,6 +32,7 @@ import (
 	"github.com/moby/buildkit/session/auth/authprovider"
 	"github.com/moby/buildkit/session/secrets/secretsprovider"
 	"github.com/moby/buildkit/util/progress/progresswriter"
+	"github.com/tonistiigi/fsutil"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -552,6 +553,11 @@ func (b *BuildKit) callBuildKitBuild(ctx context.Context, c *client.Client, buil
 		return err
 	}
 
+	mounts, err := localMounts(buildContextDir)
+	if err != nil {
+		return err
+	}
+
 	pw, err := progresswriter.NewPrinter(context.Background(), w, "plain") //nolint - using an empty context intentionally
 	if err != nil {
 		return err
@@ -585,10 +591,7 @@ func (b *BuildKit) callBuildKitBuild(ctx context.Context, c *client.Client, buil
 		opts := client.SolveOpt{
 			Frontend:      "dockerfile.v0",
 			FrontendAttrs: frontendAttrs,
-			LocalDirs: map[string]string{
-				"context":    filepath.Join(buildContextDir, "context"),
-				"dockerfile": buildContextDir,
-			},
+			LocalMounts:   mounts,
 			Exports: []client.ExportEntry{
 				{
 					Type: client.ExporterImage,
@@ -600,7 +603,7 @@ func (b *BuildKit) callBuildKitBuild(ctx context.Context, c *client.Client, buil
 				},
 			},
 			Session: []session.Attachable{
-				authprovider.NewDockerAuthProvider(config.LoadDefaultConfigFile(os.Stderr)),
+				newDockerAuthProvider(),
 				secretsprovider.NewSecretProvider(secrets),
 			},
 		}
@@ -622,17 +625,39 @@ func (b *BuildKit) callBuildKitBuild(ctx context.Context, c *client.Client, buil
 	return eg.Wait()
 }
 
+func localMounts(dir string) (map[string]fsutil.FS, error) {
+	contextFS, err := fsutil.NewFS(filepath.Join(dir, "context"))
+	if err != nil {
+		return nil, err
+	}
+
+	dockerfileFS, err := fsutil.NewFS(dir)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]fsutil.FS{"context": contextFS, "dockerfile": dockerfileFS}, nil
+}
+
+func newDockerAuthProvider() session.Attachable {
+	return authprovider.NewDockerAuthProvider(authprovider.DockerAuthProviderConfig{
+		AuthConfigProvider: authprovider.LoadAuthConfig(config.LoadDefaultConfigFile(os.Stderr)),
+	})
+}
+
 func callBuildKitToExtractTsuruConfigs(ctx context.Context, c *client.Client, localContextDir, workingDir string) (*pb.TsuruConfig, error) {
 	eg, ctx := errgroup.WithContext(ctx)
 	pr, pw := io.Pipe() // reader/writer for tar output
 
+	mounts, err := localMounts(localContextDir)
+	if err != nil {
+		return nil, err
+	}
+
 	eg.Go(func() error {
 		opts := client.SolveOpt{
-			Frontend: "dockerfile.v0",
-			LocalDirs: map[string]string{
-				"context":    filepath.Join(localContextDir, "context"),
-				"dockerfile": localContextDir,
-			},
+			Frontend:    "dockerfile.v0",
+			LocalMounts: mounts,
 			Exports: []client.ExportEntry{
 				{
 					Type: client.ExporterTar,
@@ -642,7 +667,7 @@ func callBuildKitToExtractTsuruConfigs(ctx context.Context, c *client.Client, lo
 				},
 			},
 			Session: []session.Attachable{
-				authprovider.NewDockerAuthProvider(config.LoadDefaultConfigFile(os.Stderr)),
+				newDockerAuthProvider(),
 			},
 		}
 		_, err := c.Build(ctx, opts, "deploy-agent", func(ctx context.Context, c gateway.Client) (*gateway.Result, error) {

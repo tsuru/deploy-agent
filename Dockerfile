@@ -1,4 +1,4 @@
-ARG go_version=1.27.3
+ARG go_version=1.27.4
 ARG alpine_version=3.24
 
 FROM golang:${go_version}-alpine${alpine_version} AS build-stage
