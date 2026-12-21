@@ -7,7 +7,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/config v1.32.33
 	github.com/aws/aws-sdk-go-v2/service/ecr v1.60.2
 	github.com/containerd/console v1.0.3
-	github.com/docker/cli v23.0.0-rc.1+incompatible
+	github.com/docker/cli v29.2.0+incompatible
 	github.com/docker/docker v28.0.0+incompatible
 	github.com/google/go-containerregistry v0.12.0
 	github.com/moby/buildkit v0.11.3
